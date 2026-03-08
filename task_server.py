@@ -17,16 +17,17 @@ def get_conn():
 
 def init_db():
     with get_conn() as c:
-        c.execute("""
-        CREATE TABLE IF NOT EXISTS tasks(
-            id SERIAL PRIMARY KEY,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            priority TEXT DEFAULT 'medium',
-            status TEXT DEFAULT 'pending',
-            created_at TEXT NOT NULL
-        )
-        """)
+        with c.cursor() as cur:
+            cur.execute("""
+            CREATE TABLE IF NOT EXISTS tasks(
+                id SERIAL PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                priority TEXT DEFAULT 'medium',
+                status TEXT DEFAULT 'pending',
+                created_at TEXT NOT NULL
+            )
+            """)
 
 
 init_db()
@@ -43,37 +44,40 @@ def add_task(title, created_at, description="", priority="medium"):
     Priority must match available priority levels.
     """
     with get_conn() as c:
-        cur = c.execute(
-            """
-            INSERT INTO tasks(title, description, priority, status, created_at)
-            VALUES (%s, %s, %s, 'pending', %s)
-            RETURNING id
-            """,
-            (title, description, priority, created_at)
-        )
-        row = cur.fetchone()
-        return {"status": "ok", "task_id": row[0]}
+        with c.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO tasks(title, description, priority, status, created_at)
+                VALUES (%s, %s, %s, 'pending', %s)
+                RETURNING id
+                """,
+                (title, description, priority, created_at)
+            )
+            row = cur.fetchone()
+            return {"status": "ok", "task_id": row[0]}
 
 
 @mcp.tool()
 def list_tasks():
     """List all tasks"""
     with get_conn() as c:
-        cur = c.execute(
-            "SELECT id, title, description, priority, status, created_at FROM tasks ORDER BY id ASC"
-        )
-        cols = [d[0] for d in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+        with c.cursor() as cur:
+            cur.execute(
+                "SELECT id, title, description, priority, status, created_at FROM tasks ORDER BY id ASC"
+            )
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
 @mcp.tool()
 def complete_task(task_id):
     """Mark a task as completed"""
     with get_conn() as c:
-        c.execute(
-            "UPDATE tasks SET status='completed' WHERE id=%s",
-            (task_id,)
-        )
+        with c.cursor() as cur:
+            cur.execute(
+                "UPDATE tasks SET status='completed' WHERE id=%s",
+                (task_id,)
+            )
     return {"status": "ok", "task_id": task_id, "message": "Task marked completed"}
 
 
@@ -81,17 +85,18 @@ def complete_task(task_id):
 def tasks_by_status(status):
     """Get tasks filtered by status (pending or completed)"""
     with get_conn() as c:
-        cur = c.execute(
-            """
-            SELECT id, title, description, priority, status, created_at
-            FROM tasks
-            WHERE status=%s
-            ORDER BY created_at ASC
-            """,
-            (status,)
-        )
-        cols = [d[0] for d in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+        with c.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, description, priority, status, created_at
+                FROM tasks
+                WHERE status=%s
+                ORDER BY created_at ASC
+                """,
+                (status,)
+            )
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
 @mcp.resource("task://priorities", mime_type="application/json")
