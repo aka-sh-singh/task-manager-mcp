@@ -1,0 +1,14 @@
+{
+  "priorities": [
+    "low",
+    "medium",
+    "high",
+    "urgent"
+  ],
+  "description": {
+    "low": "Tasks that are optional or can be done anytime",
+    "medium": "Normal priority tasks",
+    "high": "Important tasks requiring attention",
+    "urgent": "Critical tasks that must be done immediately"
+  }
+}
